@@ -12,7 +12,7 @@ SCOPES = [
 def get_creds():
     creds = None
     
-    # 1. Load from Environment Variable (for Render)
+    # 1. Load from environment variable (Railway / Render)
     env_token = os.environ.get("GOOGLE_TOKEN_JSON")
     if env_token:
         creds = Credentials.from_authorized_user_info(json.loads(env_token), SCOPES)
@@ -44,3 +44,6 @@ def get_creds():
                 token.write(creds.to_json())
                 
     return creds
+if __name__ == "__main__":
+    get_creds()
+    print("OAuth successful! token.json created.")

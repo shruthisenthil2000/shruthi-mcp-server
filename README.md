@@ -153,8 +153,18 @@ Do NOT commit:
 - credentials.json
 - token.json
 
-Approval is CLI-based (terminal input)
-Designed for local development
+Approval is CLI-based (terminal input) for local runs. On Railway, actions auto-approve when `RAILWAY_ENVIRONMENT` is set.
+
+---
+
+## 🚂 Deploy to Railway
+
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full plan. Quick summary:
+
+1. Run `python auth.py` locally to create `token.json`.
+2. Deploy from GitHub on Railway.
+3. Set variables: `GOOGLE_TOKEN_JSON`, `GOOGLE_CREDENTIALS_JSON`, `AUTO_APPROVE=true`, `MCP_API_KEY=<secret>`.
+4. Generate a public domain and call APIs with header `X-API-Key`.
 
 ---
 

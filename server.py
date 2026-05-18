@@ -1,26 +1,36 @@
 import logging
 import os
-from fastapi import FastAPI, HTTPException
+from typing import Optional
+
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
+
 from docs_tool import append_to_doc
 from gmail_tool import create_email_draft
 
 # Re-create credentials.json from environment variable for Google libraries
-if os.environ.get("GOOGLE_CREDENTIALS_JSON"):
+_credentials_json = os.environ.get("GOOGLE_CREDENTIALS_JSON")
+if _credentials_json:
     with open("credentials.json", "w") as f:
-        f.write(os.environ.get("GOOGLE_CREDENTIALS_JSON"))
+        f.write(_credentials_json)
 
-logging.basicConfig(level=logging.INFO)
-# ---------------- LOGGING SETUP ---------------- #
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(levelname)s - %(message)s",
 )
-
 logger = logging.getLogger(__name__)
 
-# ---------------- APP INIT ---------------- #
+MCP_API_KEY = os.getenv("MCP_API_KEY")
+
 app = FastAPI(title="Google MCP Server")
+
+
+def verify_api_key(x_api_key: Optional[str] = Header(None, alias="X-API-Key")):
+    """Require X-API-Key when MCP_API_KEY is set (recommended on Railway)."""
+    if not MCP_API_KEY:
+        return
+    if x_api_key != MCP_API_KEY:
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
 
 # ---------------- REQUEST SCHEMAS ---------------- #
@@ -73,9 +83,8 @@ def approve(action: str, payload: dict) -> bool:
         return False
 
 
-# ---------------- MCP TOOL LIST ---------------- #
 @app.get("/tools")
-def list_tools():
+def list_tools(_: None = Depends(verify_api_key)):
     return [
         {
             "name": "append_to_doc",
@@ -90,7 +99,7 @@ def list_tools():
 
 # ---------------- DOC TOOL ---------------- #
 @app.post("/append_to_doc")
-def run_append(data: AppendDocInput):
+def run_append(data: AppendDocInput, _: None = Depends(verify_api_key)):
     try:
         logger.info("Received request for append_to_doc")
 
@@ -119,7 +128,7 @@ def run_append(data: AppendDocInput):
 
 # ---------------- EMAIL TOOL ---------------- #
 @app.post("/create_email_draft")
-def run_email(data: EmailInput):
+def run_email(data: EmailInput, _: None = Depends(verify_api_key)):
     try:
         logger.info("Received request for create_email_draft")
 
